@@ -1,0 +1,910 @@
+/* ============================================================================
+ *  梦幻极光 3D 粒子圣诞树贺卡 — 移动端竖屏优先毛玻璃样式表 (style.css)
+ *  无外部字体依赖，全套原生中文字体排版与极光流光动效
+ * ============================================================================ */
+
+:root {
+  --bg-deep: #040614;
+  --aurora-cyan: #2dd4bf;
+  --aurora-blue: #38bdf8;
+  --aurora-violet: #a855f7;
+  --aurora-pink: #f472b6;
+  --text-main: #f8faff;
+  --text-soft: rgba(232, 240, 255, 0.80);
+  --text-muted: rgba(203, 213, 245, 0.56);
+  --glass-bg: rgba(11, 15, 39, 0.68);
+  --glass-border: rgba(186, 210, 255, 0.22);
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "PingFang SC", Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* 全屏 WebGL 画布：屏蔽浏览器默认下拉/双指缩放冲突 */
+#aurora-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  z-index: 1;
+}
+
+#aurora-canvas:active {
+  cursor: grabbing;
+}
+
+/* ===================== 顶部悬浮 HUD ===================== */
+.top-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px;
+  pointer-events: none;
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(10, 14, 38, 0.42);
+  border: 1px solid rgba(165, 210, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(230, 240, 255, 0.78);
+  user-select: none;
+}
+
+.brand-star {
+  color: var(--aurora-blue);
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+}
+
+.icon-orb-btn {
+  pointer-events: auto;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(186, 216, 255, 0.24);
+  background: rgba(12, 16, 44, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.icon-orb-btn:hover {
+  border-color: rgba(244, 114, 182, 0.55);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+}
+
+.icon-orb-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-orb-btn svg {
+  width: 18px;
+  height: 18px;
+  position: relative;
+  z-index: 2;
+}
+
+.icon-orb-btn .icon-music-off {
+  display: none;
+  opacity: 0.72;
+}
+
+.icon-orb-btn.is-muted .icon-music-on {
+  display: none;
+}
+
+.icon-orb-btn.is-muted .icon-music-off {
+  display: block;
+}
+
+.icon-orb-btn .orb-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--aurora-cyan), var(--aurora-blue), var(--aurora-violet), var(--aurora-pink), var(--aurora-cyan));
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+}
+
+.icon-orb-btn.is-playing:not(.is-muted) .orb-ring {
+  opacity: 0.9;
+  animation: spinRing 4.5s linear infinite;
+}
+
+@keyframes spinRing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===================== Toast 与心愿浮窗 ===================== */
+.toast {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translate(-50%, -14px);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(14, 19, 50, 0.84);
+  border: 1px solid rgba(168, 198, 255, 0.32);
+  box-shadow: 0 8px 28px rgba(4, 8, 30, 0.55), 0 0 20px rgba(168, 85, 247, 0.25);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-size: 13px;
+  color: #f3f7ff;
+  letter-spacing: 0.03em;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.wish-tooltip {
+  position: fixed;
+  z-index: 25;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -115%) scale(0.92);
+  max-width: min(260px, calc(100vw - 40px));
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(14, 18, 48, 0.82);
+  border: 1px solid rgba(244, 180, 224, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 18px rgba(244, 114, 182, 0.26);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #fff6fc;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wish-tooltip.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -125%) scale(1);
+}
+
+.wish-tooltip-star {
+  color: #fde68a;
+  flex-shrink: 0;
+  text-shadow: 0 0 8px rgba(253, 230, 138, 0.9);
+}
+
+/* ===================== 阶段一：开场星尘仪式遮罩 ===================== */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgba(18, 24, 62, 0.14), rgba(4, 6, 20, 0.56));
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-overlay.is-hidden {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.intro-card {
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.intro-emblem {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.intro-emblem .halo {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(168, 210, 255, 0.26);
+}
+
+.intro-emblem .halo-outer {
+  inset: 0;
+  border-color: rgba(168, 85, 247, 0.32);
+  animation: pulseHalo 3.4s ease-in-out infinite;
+}
+
+.intro-emblem .halo-inner {
+  inset: 14px;
+  border-color: rgba(56, 189, 248, 0.42);
+  animation: pulseHalo 3.4s ease-in-out infinite 1.1s;
+}
+
+.emblem-star {
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.72)) drop-shadow(0 0 8px rgba(56, 189, 248, 0.8));
+  animation: floatStar 4s ease-in-out infinite;
+}
+
+@keyframes pulseHalo {
+  0%, 100% { transform: scale(0.95); opacity: 0.42; }
+  50% { transform: scale(1.09); opacity: 0.95; }
+}
+
+@keyframes floatStar {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(8deg); }
+}
+
+.intro-teaser {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: #b7e3ff;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  text-transform: uppercase;
+}
+
+.intro-title {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 6vw, 27px);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  background: linear-gradient(120deg, #e0f6ff 0%, #ffffff 48%, #fbcfe8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 4px 24px rgba(168, 85, 247, 0.25);
+}
+
+.intro-desc {
+  margin: 0 0 30px;
+  font-size: 13px;
+  color: var(--text-soft);
+  letter-spacing: 0.06em;
+}
+
+/* 极光流光主按钮 */
+.aurora-primary-btn {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 232, 255, 0.36);
+  border-radius: 999px;
+  padding: 14px 30px;
+  background: linear-gradient(115deg, rgba(45, 212, 191, 0.34), rgba(56, 189, 248, 0.36), rgba(168, 85, 247, 0.44), rgba(244, 114, 182, 0.44));
+  box-shadow: 0 8px 32px rgba(124, 58, 237, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.aurora-primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 38px rgba(168, 85, 247, 0.52), 0 0 24px rgba(56, 189, 248, 0.4);
+  filter: brightness(1.08);
+}
+
+.aurora-primary-btn:active {
+  transform: scale(0.96);
+}
+
+.aurora-primary-btn .btn-sheen {
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+  transform: skewX(-20deg);
+  animation: btnSheen 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.aurora-primary-btn .btn-label {
+  position: relative;
+  z-index: 2;
+}
+
+.full-width-btn {
+  width: 100%;
+}
+
+@keyframes btnSheen {
+  0%, 55% { left: -120%; }
+  100% { left: 160%; }
+}
+
+/* ===================== 阶段三：底部操作胶囊栏 ===================== */
+.bottom-hud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-hud.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scene-hint {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(8, 12, 34, 0.46);
+  border: 1px solid rgba(168, 210, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 12px;
+  color: rgba(226, 238, 255, 0.78);
+  letter-spacing: 0.05em;
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.scene-hint.is-faded {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.action-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  pointer-events: auto;
+}
+
+.dock-btn {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(190, 214, 255, 0.28);
+  background: rgba(13, 18, 48, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #f6f9ff;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(4, 7, 24, 0.52);
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.dock-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.dock-btn-card {
+  border-color: rgba(244, 114, 182, 0.42);
+  background: linear-gradient(125deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.28), rgba(244, 114, 182, 0.26));
+}
+
+.dock-btn-card svg {
+  color: #fbcfe8;
+}
+
+.dock-btn-wish svg {
+  color: #7dd3fc;
+}
+
+.dock-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(244, 175, 232, 0.65);
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.36);
+}
+
+.dock-btn:active {
+  transform: scale(0.96);
+}
+
+.unread-dot {
+  position: absolute;
+  top: 7px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8, #f472b6);
+  box-shadow: 0 0 10px #f472b6;
+  display: none;
+}
+
+.dock-btn-card.has-unread .unread-dot {
+  display: block;
+  animation: dotPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+.wish-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.28);
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: #e0f6ff;
+}
+
+/* ===================== 极光流光毛玻璃弹窗系统 ===================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: rgba(4, 6, 20, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.aurora-glass-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: min(82dvh, 660px);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 20px;
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(16, 20, 52, 0.78), rgba(10, 12, 34, 0.84));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow:
+    0 24px 64px rgba(2, 4, 18, 0.72),
+    0 0 36px rgba(168, 85, 247, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  transform: translateY(20px) scale(0.96);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-backdrop.is-open .aurora-glass-card {
+  transform: translateY(0) scale(1);
+}
+
+/* 流动的极光细边框 */
+.aurora-glass-card::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 25.5px;
+  padding: 1.5px;
+  background: linear-gradient(125deg, rgba(45, 212, 191, 0.65), rgba(56, 189, 248, 0.55), rgba(168, 85, 247, 0.75), rgba(244, 114, 182, 0.75), rgba(45, 212, 191, 0.65));
+  background-size: 260% 260%;
+  animation: auroraBorderFlow 7s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@keyframes auroraBorderFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.card-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.card-kicker {
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  color: #bae6fd;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(203, 213, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(235, 242, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-close-btn:active {
+  transform: scale(0.9);
+}
+
+.modal-close-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- 圣诞贺卡排版 ---------- */
+.card-salutation {
+  margin: 0 0 14px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(244, 114, 182, 0.35);
+  flex-shrink: 0;
+}
+
+.card-body {
+  flex: 1;
+  min-height: 140px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  font-size: 15px;
+  line-height: 1.92;
+  letter-spacing: 0.045em;
+  color: rgba(242, 246, 255, 0.92);
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: pointer;
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  margin-left: 3px;
+  color: #f9a8d4;
+  text-shadow: 0 0 10px rgba(244, 114, 182, 0.9);
+  animation: cursorBlink 0.9s ease-in-out infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+.card-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(190, 214, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.card-from-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 4px 2px 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+.card-from {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: #e9d5ff;
+  text-align: right;
+}
+
+/* 长按落款 2 秒时的隐秘蓄力光条（普通点击完全不可见） */
+.hold-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--aurora-cyan), var(--aurora-violet), var(--aurora-pink));
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.hold-progress-bar.is-charging {
+  opacity: 0.95;
+}
+
+.subtle-pill-btn {
+  align-self: center;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(186, 214, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(226, 238, 255, 0.84);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.subtle-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(244, 175, 232, 0.45);
+}
+
+/* ---------- 许愿与专属生成器表单 ---------- */
+.modal-subdesc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.field-group {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.field-label {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 12px;
+  color: #cbd5ff;
+  letter-spacing: 0.04em;
+}
+
+.aurora-input,
+.aurora-textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(186, 214, 255, 0.24);
+  background: rgba(6, 9, 28, 0.65);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.aurora-textarea {
+  resize: vertical;
+  touch-action: pan-y;
+}
+
+.aurora-input:focus,
+.aurora-textarea:focus {
+  border-color: rgba(125, 211, 252, 0.68);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.mono-input {
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 12px;
+  color: #bae6fd;
+}
+
+.char-counter {
+  margin-top: 5px;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.preset-chip {
+  border: 1px solid rgba(186, 214, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8ff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.preset-chip:hover {
+  background: rgba(168, 85, 247, 0.22);
+  border-color: rgba(244, 114, 182, 0.5);
+}
+
+.preset-chip:active {
+  transform: scale(0.95);
+}
+
+.creator-card {
+  max-width: 440px;
+}
+
+.creator-form {
+  flex: 1;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  margin-bottom: 14px;
+}
+
+.tiny-tip {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #fde68a;
+}
+
+.generated-url-wrap {
+  margin-top: 8px;
+}
+
+.creator-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.preview-btn {
+  width: 100%;
+  flex: none;
+  padding: 11px 16px;
+}
+
+/* 自定义深色滚动条 */
+.card-body::-webkit-scrollbar,
+.creator-form::-webkit-scrollbar {
+  width: 4px;
+}
+
+.card-body::-webkit-scrollbar-thumb,
+.creator-form::-webkit-scrollbar-thumb {
+  background: rgba(186, 214, 255, 0.26);
+  border-radius: 999px;
+}
+
+/* WebGL 降级提示 */
+.fallback-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: rgba(30, 14, 48, 0.92);
+  border: 1px solid rgba(244, 114, 182, 0.5);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .top-hud {
+    padding: 20px 28px;
+  }
+  .bottom-hud {
+    padding-bottom: 28px;
+  }
+  .aurora-glass-card {
+    padding: 26px 28px 24px;
+  }
+}

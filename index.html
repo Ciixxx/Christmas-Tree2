@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05081a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="轻触点亮一片藏着极光与星尘的 3D 粒子圣诞树，查收专属于你的 2026 圣诞祝福。" />
+  <meta property="og:title" content="✨ 送你一片圣诞极光星河 · Merry Christmas 2026" />
+  <meta property="og:description" content="轻触点亮 3D 极光粒子圣诞树，倾听水晶八音盒与冬日星愿。" />
+  <title>✨ 送你一片圣诞极光星河 · Merry Christmas 2026</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='45%25' stop-color='%23f472b6'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23070b22'/%3E%3Cpath d='M32 6 L36 26 L56 32 L36 38 L32 58 L28 38 L8 32 L28 26 Z' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 全屏 3D 极光粒子圣诞树 WebGL 画布 -->
+  <canvas id="aurora-canvas" aria-label="3D 梦幻极光粒子圣诞树互动场景"></canvas>
+
+  <!-- 顶部轻量化悬浮状态栏 -->
+  <header id="top-hud" class="top-hud">
+    <div class="brand-pill" aria-hidden="true">
+      <span class="brand-star">✦</span>
+      <span>AURORA NOËL · 2026</span>
+    </div>
+    <button id="music-btn" class="icon-orb-btn" type="button" aria-label="切换背景音乐静音" title="切换音乐开关">
+      <span class="orb-ring"></span>
+      <svg class="icon-music-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </svg>
+      <svg class="icon-music-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+        <line x1="3" y1="3" x2="21" y2="21"></line>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 全局轻提示气泡 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 环绕心愿星浮层气泡 -->
+  <div id="wish-tooltip" class="wish-tooltip" aria-live="polite">
+    <span class="wish-tooltip-star">✦</span>
+    <span id="wish-tooltip-text"></span>
+  </div>
+
+  <!-- 阶段一：开场仪式感星尘入口 -->
+  <main id="intro-overlay" class="intro-overlay">
+    <div class="intro-card">
+      <div class="intro-emblem" aria-hidden="true">
+        <span class="halo halo-outer"></span>
+        <span class="halo halo-inner"></span>
+        <svg class="emblem-star" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="starGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#fff7fb" />
+              <stop offset="100%" stop-color="#f472b6" />
+            </linearGradient>
+          </defs>
+          <path d="M32 4 L36.5 25.5 L58 32 L36.5 38.5 L32 60 L27.5 38.5 L6 32 L27.5 25.5 Z" fill="url(#starGrad)" />
+          <path d="M32 14 L34.5 28 L48 32 L34.5 36 L32 50 L29.5 36 L16 32 L29.5 28 Z" fill="#ffffff" opacity="0.82" />
+        </svg>
+      </div>
+      <p id="intro-teaser" class="intro-teaser">2026 · MERRY CHRISTMAS</p>
+      <h1 class="intro-title">一片藏着极光的圣诞星河</h1>
+      <p class="intro-desc">建议开启声音，查收冬夜里的星尘祝福</p>
+      <button id="ignite-btn" class="aurora-primary-btn" type="button">
+        <span class="btn-sheen"></span>
+        <span class="btn-label">✨ 轻触点亮圣诞星河</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- 阶段三：树成型后的底部悬浮互动胶囊栏 -->
+  <nav id="bottom-hud" class="bottom-hud" aria-label="贺卡与心愿操作栏">
+    <div id="scene-hint" class="scene-hint">
+      ✦ 轻触树顶星芒触发流星雨 · 滑动旋转星河
+    </div>
+    <div class="action-dock">
+      <button id="open-card-btn" class="dock-btn dock-btn-card has-unread" type="button">
+        <span class="unread-dot" aria-hidden="true"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+          <path d="M22 6l-10 7L2 6"></path>
+        </svg>
+        <span>开启圣诞贺卡</span>
+      </button>
+      <button id="open-wish-btn" class="dock-btn dock-btn-wish" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path>
+        </svg>
+        <span>许下圣诞心愿</span>
+        <span id="wish-count-badge" class="wish-badge" hidden>0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 弹窗一：极光流光毛玻璃圣诞贺卡 -->
+  <section id="card-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="card-to" hidden>
+    <div class="aurora-glass-card greeting-card">
+      <div class="card-top-bar">
+        <span class="card-kicker">✦ MERRY CHRISTMAS · 2026</span>
+        <button id="close-card-btn" class="modal-close-btn" type="button" aria-label="收起圣诞贺卡">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <h2 id="card-to" class="card-salutation">致 亲爱的你：</h2>
+
+      <div id="card-body" class="card-body" title="轻触可立即显示完整祝福"></div>
+
+      <div class="card-footer">
+        <div id="card-from-wrap" class="card-from-wrap">
+          <p id="card-from" class="card-from">祝你圣诞快乐的朋友 · 2026.12</p>
+          <span id="hold-progress-bar" class="hold-progress-bar" aria-hidden="true"></span>
+        </div>
+        <button id="collapse-card-btn" class="subtle-pill-btn" type="button">
+          收起卡片 · 欣赏全屏星河
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 弹窗二：放飞圣诞心愿 -->
+  <section id="wish-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title" hidden>
+    <div class="aurora-glass-card wish-card">
+      <div class="card-top-bar">
+        <span id="wish-modal-title" class="card-kicker">✨ 向极光星河许愿</span>
+        <button id="close-wish-btn" class="modal-close-btn" type="button" aria-label="关闭许愿弹窗">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-subdesc">写下一句圣诞或 2027 新年心愿，它会化作一颗发光星辰飞入圣诞树周围环绕守护。</p>
+      <div class="field-group">
+        <textarea id="wish-input" class="aurora-textarea wish-textarea" rows="3" maxlength="40" placeholder="例如：愿新岁平安喜乐，万事胜意..."></textarea>
+        <div class="char-counter"><span id="wish-char-count">0</span> / 40</div>
+      </div>
+      <div id="wish-presets" class="preset-chips"></div>
+      <button id="launch-wish-btn" class="aurora-primary-btn full-width-btn" type="button">
+        <span class="btn-sheen"></span>
+        <span class="btn-label">化作星辰放飞 ✦</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 弹窗三：隐藏的专属贺卡链接生成器（长按落款 2 秒或网址加 #make 唤醒） -->
+  <section id="creator-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="creator-title" hidden>
+    <div class="aurora-glass-card creator-card">
+      <div class="card-top-bar">
+        <span id="creator-title" class="card-kicker">🎁 专属贺卡链接生成器</span>
+        <button id="close-creator-btn" class="modal-close-btn" type="button" aria-label="关闭生成器">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-subdesc">填写你想对某位朋友说的话，一键生成专属网址。对方打开后只会看到纯净的定制贺卡，看不到此面板。</p>
+
+      <div id="creator-templates" class="preset-chips"></div>
+
+      <div class="creator-form">
+        <label class="field-label" for="make-to">朋友称呼（开头问候）</label>
+        <input id="make-to" class="aurora-input" type="text" maxlength="30" placeholder="例如：致 亲爱的小林：" />
+
+        <label class="field-label" for="make-msg">专属祝福正文</label>
+        <textarea id="make-msg" class="aurora-textarea" rows="5" maxlength="360" placeholder="写下想对 TA 说的冬日悄悄话..."></textarea>
+
+        <label class="field-label" for="make-from">你的落款署名</label>
+        <input id="make-from" class="aurora-input" type="text" maxlength="36" placeholder="例如：你的好友阿泽 · 2026.12" />
+
+        <label class="field-label" for="make-base-url">网页主网址（上线后自动获取）</label>
+        <input id="make-base-url" class="aurora-input mono-input" type="url" placeholder="https://你的上线网址/" />
+        <p id="file-url-tip" class="tiny-tip" hidden>
+          提示：当前为本地双击预览模式。把本文件夹免费上传上线后，用手机打开上线链接长按贺卡落款 2 秒即可直接复制微信可打开的专属网址。
+        </p>
+
+        <div id="generated-url-wrap" class="generated-url-wrap" hidden>
+          <label class="field-label" for="generated-url-output">专属分享链接</label>
+          <input id="generated-url-output" class="aurora-input mono-input" type="text" readonly />
+        </div>
+      </div>
+
+      <div class="creator-actions">
+        <button id="copy-link-btn" class="aurora-primary-btn" type="button">
+          <span class="btn-sheen"></span>
+          <span class="btn-label">🔗 生成并复制专属链接</span>
+        </button>
+        <button id="preview-card-btn" class="dock-btn preview-btn" type="button">
+          👁️ 立即预览效果
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WebGL 极罕见不支持时的优雅提示 -->
+  <div id="webgl-fallback" class="fallback-banner" hidden>
+    当前浏览器暂未开启 WebGL 3D 加速，建议使用微信、Chrome、Edge 或 Safari 浏览器打开体验完整 3D 极光粒子圣诞树。
+  </div>
+
+  <!-- 零海外 CDN、零模块 CORS 拦截：经典顺序脚本加载，file:// 双击即刻畅行 -->
+  <script src="./js/config.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/aurora-engine.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
